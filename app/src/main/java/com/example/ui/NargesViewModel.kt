@@ -18,6 +18,70 @@ class NargesViewModel(application: Application) : AndroidViewModel(application) 
     private val _reservations = MutableStateFlow<List<Reservation>>(emptyList())
     val reservations: StateFlow<List<Reservation>> = _reservations.asStateFlow()
 
+    // AI Chat Bot State
+    private val _chatMessages = MutableStateFlow<List<ChatMessage>>(
+        listOf(
+            ChatMessage(
+                "سلام! من دستیار هوشمند خانم نرگس یزدان‌پناه (روانشناس متخصص کودک و نوجوان) هستم. رویکرد ما بر پایه بازی‌درمانی (Play Therapy)، فرزندپروری آگاهانه و تقویت پیوند والد-فرزند است. چطور می‌توانم در تربیت فرزند یا چالش‌های رفتاری کودکتان به شما کمک کنم؟ 🌱",
+                isUser = false
+            )
+        )
+    )
+    val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
+
+    private val _isChatLoading = MutableStateFlow(false)
+    val isChatLoading: StateFlow<Boolean> = _isChatLoading.asStateFlow()
+
+    fun sendChatMessage(text: String) {
+        if (text.isBlank()) return
+        val userMsg = ChatMessage(text, isUser = true)
+        _chatMessages.value = _chatMessages.value + userMsg
+        _isChatLoading.value = true
+
+        viewModelScope.launch {
+            try {
+                val apiKey = com.example.BuildConfig.GEMINI_API_KEY
+                val apiContents = _chatMessages.value.map { msg ->
+                    com.example.api.Content(
+                        parts = listOf(com.example.api.Part(text = msg.text)),
+                        role = if (msg.isUser) "user" else "model"
+                    )
+                }
+
+                val systemPrompt = """
+                    You are Narges Yazdanpanah's professional AI Twin assistant (دستیار هوشمند نرگس یزدان‌پناه - روانشناس متخصص کودک و نوجوان).
+                    Narges Yazdanpanah is a child and teenage therapist specializing in play-therapy, art-therapy, and conscious parenting.
+                    Speak with an exceptionally warm, kind, caring, professional, reassuring and supportive Persian voice (زبان فارسی بسیار مهربان، دلسوز، آرامش‌بخش و تخصصی).
+                    Make all answers highly actionable, science-based, and practical for parents. Focus on Attachment theory, Emotional Regulation, Gentle Discipline, and understanding child psychology.
+                    At the end of your response, gently remind them they can easily book a booking session with Narges Yazdanpanah using the 'رزرو نوبت' tab in this app if they want a personalized 1-on-1 consultation or play therapy session.
+                    Keep responses concise and empathetic (under 180 words).
+                """.trimIndent()
+
+                val request = com.example.api.GenerateContentRequest(
+                    contents = apiContents,
+                    systemInstruction = com.example.api.Content(
+                        parts = listOf(com.example.api.Part(text = systemPrompt)),
+                        role = "user"
+                    )
+                )
+
+                val response = com.example.api.GeminiClient.service.generateContent(apiKey, request)
+                val reply = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+                    ?: "عذرخواهی می‌کنم، پاسخ مناسبی دریافت نشد. لطفماً دوباره تلاش فرمایید."
+
+                _chatMessages.value = _chatMessages.value + ChatMessage(reply, isUser = false)
+            } catch (e: Exception) {
+                _chatMessages.value = _chatMessages.value + ChatMessage(
+                    "همراه گرامی، در ارتباط با هوش مصنوعی خطایی رخ داد. لطفاً فیلترشکن یا اتصال اینترنت خود را مجدداً متصل نموده و پیام گرانقدرتان را تکرار کنید.",
+                    isUser = false
+                )
+            } finally {
+                _isChatLoading.value = false
+            }
+        }
+    }
+
+
     // UI Tab State: "home", "approach", "services", "workshops", "why_me", "reservations", "faq_reviews"
     private val _currentTab = MutableStateFlow("home")
     val currentTab: StateFlow<String> = _currentTab.asStateFlow()
@@ -384,3 +448,9 @@ data class FaqItem(
     val question: String,
     val answer: String
 )
+
+data class ChatMessage(
+    val text: String,
+    val isUser: Boolean
+)
+

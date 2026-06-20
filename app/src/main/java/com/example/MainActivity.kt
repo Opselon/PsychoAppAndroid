@@ -52,13 +52,14 @@ import com.example.ui.NargesViewModel
 import com.example.ui.*
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.delay
+import coil.compose.AsyncImage
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyApplicationTheme {
+            MyApplicationTheme(dynamicColor = false) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     MainScreen()
                 }
@@ -69,9 +70,10 @@ class MainActivity : ComponentActivity() {
 
 enum class AppTab(val title: String, val icon: ImageVector, val tag: String) {
     HOME("خانه", Icons.Default.Home, "tab_home"),
-    SERVICES("خدمات و رویکرد", Icons.Default.Favorite, "tab_services"),
+    SERVICES("خدمات", Icons.Default.Favorite, "tab_services"),
+    TOOLS("بازی و ابزار", Icons.Default.Face, "tab_tools"),
     WORKSHOPS("کارگاه‌ها", Icons.Default.Star, "tab_workshops"),
-    REVIEWS("نظرات مراجعان", Icons.Default.ThumbUp, "tab_reviews"),
+    REVIEWS("نظرات", Icons.Default.ThumbUp, "tab_reviews"),
     BOOKING("رزرو نوبت", Icons.Default.DateRange, "tab_booking")
 }
 
@@ -90,20 +92,17 @@ fun MainScreen(viewModel: NargesViewModel = viewModel()) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
+                        AsyncImage(
+                            model = "https://i.ibb.co/zVTGzcR1/photo-2025-08-15-21-24-09.jpg",
+                            contentDescription = "Narges Profile Mini",
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "نی",
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                                .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                            placeholder = painterResource(id = R.drawable.img_profile_avatar_1781993216888),
+                            error = painterResource(id = R.drawable.img_profile_avatar_1781993216888)
+                        )
                         Column {
                             Text(
                                 text = "نرگس یزدان پناه",
@@ -179,6 +178,12 @@ fun MainScreen(viewModel: NargesViewModel = viewModel()) {
             when (targetTab) {
                 AppTab.HOME -> HomeScreen(viewModel) { selectedTab = AppTab.BOOKING }
                 AppTab.SERVICES -> ServicesScreen(viewModel) { selectedTab = AppTab.BOOKING }
+                AppTab.TOOLS -> ParentToolsScreen(viewModel) { notes ->
+                    viewModel.updateBookingNotes(notes)
+                    viewModel.acceptTerms(true)
+                    selectedTab = AppTab.BOOKING
+                    viewModel.openBookingSheet()
+                }
                 AppTab.WORKSHOPS -> WorkshopsScreen(viewModel)
                 AppTab.REVIEWS -> ReviewsScreen(viewModel)
                 AppTab.BOOKING -> BookingScreen(viewModel)
@@ -228,14 +233,16 @@ fun HomeScreen(viewModel: NargesViewModel, onNavigateToBook: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_profile_avatar_1781993216888),
+                    AsyncImage(
+                        model = "https://i.ibb.co/zVTGzcR1/photo-2025-08-15-21-24-09.jpg",
                         contentDescription = "Narges Profile Photo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(90.dp)
                             .clip(CircleShape)
-                            .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                            .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                        placeholder = painterResource(id = R.drawable.img_profile_avatar_1781993216888),
+                        error = painterResource(id = R.drawable.img_profile_avatar_1781993216888)
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -445,6 +452,197 @@ fun HomeScreen(viewModel: NargesViewModel, onNavigateToBook: () -> Unit) {
                         contentDescription = "Book standard pack",
                         tint = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+        }
+
+        // ADVANCED AI CHATBOT CARD - "Parenting Assistant Twin"
+        val chatMessages by viewModel.chatMessages.collectAsState()
+        val isChatLoading by viewModel.isChatLoading.collectAsState()
+        var chatInputText by remember { mutableStateOf("") }
+
+        Card(
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 600.dp)
+                .padding(vertical = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Chat Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Face,
+                            contentDescription = "AI Assist",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "مشاوره آنلاین هوشمند (دستیار خانم یزدان‌پناه)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "پاسخ سریع، آگاهانه و دلسوزانه به پرسش‌های والدگری شما",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f))
+
+                // Scrollable Chat Window
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .padding(8.dp)
+                ) {
+                    val messagesScrollState = rememberScrollState()
+                    
+                    // Automatically scroll to bottom when new messages arrive
+                    LaunchedEffect(chatMessages.size) {
+                        messagesScrollState.animateScrollTo(messagesScrollState.maxValue)
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(messagesScrollState),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        chatMessages.forEach { msg ->
+                            val isUser = msg.isUser
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+                            ) {
+                                Card(
+                                    shape = RoundedCornerShape(
+                                        topStart = 16.dp,
+                                        topEnd = 16.dp,
+                                        bottomStart = if (isUser) 16.dp else 2.dp,
+                                        bottomEnd = if (isUser) 2.dp else 16.dp
+                                    ),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (isUser) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        }
+                                    ),
+                                    modifier = Modifier.widthIn(max = 240.dp)
+                                ) {
+                                    Text(
+                                        text = msg.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (isUser) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        },
+                                        modifier = Modifier.padding(12.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isChatLoading) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                                horizontalArrangement = Arrangement.Start,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Card(
+                                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 2.dp, bottomEnd = 16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                    modifier = Modifier.padding(start = 4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CircularProgressIndicator(
+                                            color = MaterialTheme.colorScheme.primary,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "کمی تامل...",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Chat Input box
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = chatInputText,
+                        onValueChange = { chatInputText = it },
+                        placeholder = { Text("مثال: لجبازی ناگهانی کودک...", style = MaterialTheme.typography.bodyMedium) },
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    )
+
+                    FloatingActionButton(
+                        onClick = {
+                            if (chatInputText.isNotBlank()) {
+                                viewModel.sendChatMessage(chatInputText)
+                                chatInputText = ""
+                            }
+                        },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shape = CircleShape,
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Send,
+                            contentDescription = "Send Message",
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
