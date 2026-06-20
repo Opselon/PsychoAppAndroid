@@ -1,0 +1,6 @@
+{
+  "name": "نرگس یزدان پناه",
+  "description": "روانشناس متخصص کودک و نوجوان - رزومه و سیستم نوبت‌دهی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
